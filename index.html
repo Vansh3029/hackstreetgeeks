@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Classroom</title>
+    <style>
+        /* --- 1. General Styles & CSS Variables --- */
+        :root {
+            --primary-color: #007bff;
+            --primary-hover: #0056b3;
+            --secondary-color: #6c757d;
+            --background-color: #f4f7f6;
+            --surface-color: #ffffff;
+            --text-color: #333;
+            --border-color: #dee2e6;
+            --success-color: #28a745;
+            --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            padding: 1rem;
+        }
+
+        /* --- 2. Page/View Management --- */
+        .page {
+            display: none; /* Hide all pages by default */
+        }
+        .page.active {
+            display: block; /* Show only the active page */
+        }
+
+        /* --- 3. Component Styles --- */
+        .card {
+            background-color: var(--surface-color);
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        h1, h2, h3 {
+            margin-bottom: 1rem;
+        }
+
+        /* --- 4. Page-Specific Styles --- */
+        
+        /* Login Page */
+        #login-page .login-container {
+            max-width: 400px;
+            margin: 4rem auto;
+            text-align: center;
+        }
+        #login-page h1 {
+            font-size: 2rem;
+        }
+        #login-page .form-group {
+            margin-bottom: 1rem;
+            text-align: left;
+        }
+        #login-page input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        #login-page .btn {
+            width: 100%;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background-color: var(--surface-color);
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 1rem;
+        }
+        .header .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        .header .user-info {
+            font-size: 0.9rem;
+        }
+        .header a {
+            color: var(--primary-color);
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .breadcrumb {
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: var(--secondary-color);
+        }
+        .breadcrumb a {
+            color: var(--primary-color);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* Dashboard */
+        .courses-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+        .course-card {
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .course-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        /* Course View */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 1.5rem;
+        }
+        .tab-button {
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 1rem;
+            border-bottom: 3px solid transparent;
+        }
+        .tab-button.active {
+            border-bottom-color: var(--primary-color);
+            font-weight: 600;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .session-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+        }
+        .session-item .actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* Live Class View */
+        #live-class-page .classroom-layout {
+            display: flex;
+            gap: 1rem;
+            height: 75vh;
+        }
+        .main-pane {
+            flex-grow: 1;
+            background-color: #000;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            border-radius: 8px;
+            position: relative;
+        }
+        .sidebar {
+            width: 300px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .bandwidth-controls {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+        }
+        .bandwidth-controls select {
+            padding: 0.5rem;
+            border-radius: 6px;
+        }
+        .chat-window, .participants-window {
+            flex-grow: 1;
+        }
+        .chat-window .messages {
+            height: 150px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .chat-window input {
+            width: 100%;
+            padding: 0.5rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            #live-class-page .classroom-layout {
+                flex-direction: column;
+                height: auto;
+            }
+            .sidebar {
+                width: 100%;
+                flex-direction: row;
+            }
+            .session-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-page" class="page active">
+        <div class="login-container card">
+            <h1>🎓 Virtual Classroom</h1>
+            <p style="margin-bottom: 2rem; color: var(--secondary-color);">Sign in to continue</p>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" value="student@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" value="password123" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="dashboard-page" class="page">
+        <header class="header">
+            <div class="logo">🎓 V-Class</div>
+            <div class="user-info">
+                Welcome, <strong id="student-name">Student</strong> | <a id="logout-btn">Logout</a>
+            </div>
+        </header>
+        <main class="container">
+            <h2>Dashboard</h2>
+            
+            <div class="card" id="up-next-card">
+                </div>
+
+            <h3>My Courses</h3>
+            <div class="courses-grid" id="courses-grid">
+                </div>
+        </main>
+    </div>
+
+    <div id="course-page" class="page">
+         <header class="header">
+            <div class="logo">🎓 V-Class</div>
+            <div class="user-info">
+                Welcome, <strong id="student-name-course">Student</strong> | <a class="logout-btn">Logout</a>
+            </div>
+        </header>
+        <main class="container">
+            <div class="breadcrumb">
+                <a class="nav-link" data-page="dashboard-page">Dashboard</a> &gt; <span id="course-breadcrumb-name"></span>
+            </div>
+            <h2 id="course-title"></h2>
+            <p id="course-instructor" style="color: var(--secondary-color); margin-top: -1rem; margin-bottom: 1.5rem;"></p>
+            
+            <div class="tabs">
+                <button class="tab-button active" data-tab="sessions-content">Sessions & Materials</button>
+                <button class="tab-button" data-tab="quizzes-content">Quizzes & Assignments</button>
+            </div>
+
+            <div id="sessions-content" class="tab-content active">
+                </div>
+
+            <div id="quizzes-content" class="tab-content">
+                <div class="card">
+                    <h4>Upcoming Quiz</h4>
+                    <p>Quiz 1: Introduction to Web Development - Due: 5 Oct 2025</p>
+                    <button class="btn btn-primary" style="margin-top: 1rem;">Start Quiz</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="live-class-page" class="page">
+         <header class="header">
+            <div class="logo">🔴 LIVE: <span id="live-class-title"></span></div>
+            <div class="user-info">
+                <a class="nav-link" data-page="dashboard-page">Exit Session</a>
+            </div>
+        </header>
+        <main class="container">
+            <div class="classroom-layout">
+                <div class="main-pane">
+                    <div class="bandwidth-controls">
+                        <select id="bandwidth-selector">
+                            <option value="full">Full Experience</option>
+                            <option value="low">Low Bandwidth (Audio + Screen)</option>
+                            <option value="audio">Audio Only</option>
+                        </select>
+                    </div>
+                    <div id="video-placeholder">
+                        <h3>Instructor's Screen Share</h3>
+                        <p id="bandwidth-status">Mode: Full Experience</p>
+                    </div>
+                </div>
+                <div class="sidebar">
+                    <div class="card chat-window">
+                        <h5>Chat</h5>
+                        <div class="messages">[2:05 PM] Instructor: Welcome everyone!</div>
+                        <input type="text" placeholder="Type a message...">
+                    </div>
+                    <div class="card participants-window">
+                        <h5>Participants (3)</h5>
+                        <p>👤 Instructor</p>
+                        <p>👤 You</p>
+                        <p>👤 Jane Doe</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- 1. DUMMY DATA ---
+        // In a real application, this would come from an API.
+        const student = {
+            name: 'Priya Sharma'
+        };
+
+        const courses = [
+            {
+                id: 101,
+                title: "Introduction to Web Development",
+                instructor: "Mr. Raj Singh",
+                sessions: [
+                    { topic: "Class 1: HTML Basics", date: "2025-09-29T14:00:00", type: 'live' },
+                    { topic: "Class 2: CSS Fundamentals", date: "2025-10-01T14:00:00", type: 'live' },
+                    { topic: "Class 3: Intro to JavaScript", date: "2025-10-03T14:00:00", type: 'live' }
+                ]
+            },
+            {
+                id: 102,
+                title: "Data Structures in Python",
+                instructor: "Dr. Anjali Verma",
+                sessions: [
+                    { topic: "Review: Lists and Tuples", date: "2025-09-26T11:00:00", type: 'recorded' },
+                    { topic: "Understanding Dictionaries", date: "2025-09-28T11:00:00", type: 'live' },
+                    { topic: "Working with Sets", date: "2025-09-30T11:00:00", type: 'live' }
+                ]
+            }
+        ];
+
+        // --- 2. PAGE NAVIGATION ---
+        const pages = document.querySelectorAll('.page');
+        
+        function showPage(pageId) {
+            pages.forEach(page => {
+                page.classList.toggle('active', page.id === pageId);
+            });
+        }
+
+        // --- 3. RENDER FUNCTIONS ---
+        function renderDashboard() {
+            // Set student name in headers
+            document.getElementById('student-name').textContent = student.name;
+            document.getElementById('student-name-course').textContent = student.name;
+            
+            // Find next live class
+            const now = new Date();
+            let nextClass = null;
+            courses.forEach(course => {
+                course.sessions.forEach(session => {
+                    const sessionDate = new Date(session.date);
+                    if (session.type === 'live' && sessionDate > now) {
+                        if (!nextClass || sessionDate < new Date(nextClass.date)) {
+                            nextClass = { ...session, courseTitle: course.title };
+                        }
+                    }
+                });
+            });
+
+            const upNextCard = document.getElementById('up-next-card');
+            if (nextClass) {
+                upNextCard.innerHTML = `
+                    <h3>Up Next: Live Class</h3>
+                    <p><strong>${nextClass.courseTitle}</strong>: ${nextClass.topic}</p>
+                    <p>Time: ${new Date(nextClass.date).toLocaleString()}</p>
+                    <button class="btn btn-success" style="margin-top: 1rem;">Join Now</button>
+                `;
+                 upNextCard.querySelector('button').addEventListener('click', () => showPage('live-class-page'));
+            } else {
+                upNextCard.innerHTML = `<h3>No upcoming live classes.</h3>`;
+            }
+
+            // Render course grid
+            const coursesGrid = document.getElementById('courses-grid');
+            coursesGrid.innerHTML = '';
+            courses.forEach(course => {
+                const courseCard = document.createElement('div');
+                courseCard.className = 'card course-card';
+                courseCard.dataset.courseId = course.id;
+                courseCard.innerHTML = `
+                    <h4>${course.title}</h4>
+                    <p style="color: var(--secondary-color);">${course.instructor}</p>
+                `;
+                courseCard.addEventListener('click', () => renderCoursePage(course.id));
+                coursesGrid.appendChild(courseCard);
+            });
+        }
+
+        function renderCoursePage(courseId) {
+            const course = courses.find(c => c.id == courseId);
+            if (!course) return;
+
+            document.getElementById('course-breadcrumb-name').textContent = course.title;
+            document.getElementById('course-title').textContent = course.title;
+            document.getElementById('course-instructor').textContent = `Instructor: ${course.instructor}`;
+            
+            const sessionsContent = document.getElementById('sessions-content');
+            sessionsContent.innerHTML = '<h3>Sessions</h3>';
+            course.sessions.forEach(session => {
+                const isRecorded = new Date(session.date) < new Date();
+                const sessionItem = document.createElement('div');
+                sessionItem.className = 'session-item';
+                sessionItem.innerHTML = `
+                    <div>
+                        <strong>${session.topic}</strong><br>
+                        <small>${new Date(session.date).toLocaleString()}</small>
+                    </div>
+                    <div class="actions">
+                        ${isRecorded ? 
+                            `<button class="btn btn-secondary">Watch</button>
+                             <button class="btn btn-primary">Download</button>` :
+                            `<button class="btn btn-success">Join Live</button>`
+                        }
+                    </div>
+                `;
+                 sessionItem.querySelector('.btn-success')?.addEventListener('click', () => showPage('live-class-page'));
+                 sessionItem.querySelector('.btn-secondary')?.addEventListener('click', () => alert('Playing recording...'));
+
+                sessionsContent.appendChild(sessionItem);
+            });
+            showPage('course-page');
+        }
+
+        // --- 4. EVENT LISTENERS ---
+        
+        // Login
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            renderDashboard();
+            showPage('dashboard-page');
+        });
+
+        // Logout
+        document.querySelectorAll('.logout-btn, .header a.logout-btn').forEach(btn => {
+            btn.addEventListener('click', () => showPage('login-page'));
+        });
+        
+        // Generic navigation links
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                showPage(e.target.dataset.page);
+            });
+        });
+
+        // Course Page Tabs
+        const tabButtons = document.querySelectorAll('.tab-button');
+        const tabContents = document.querySelectorAll('.tab-content');
+        tabButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                tabButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+
+                tabContents.forEach(content => {
+                    content.classList.toggle('active', content.id === button.dataset.tab);
+                });
+            });
+        });
+        
+        // Bandwidth Selector
+        document.getElementById('bandwidth-selector').addEventListener('change', (e) => {
+            const statusEl = document.getElementById('bandwidth-status');
+            const videoEl = document.getElementById('video-placeholder');
+            const value = e.target.value;
+            let statusText = '';
+            
+            if (value === 'full') {
+                statusText = 'Mode: Full Experience';
+                videoEl.style.opacity = 1;
+            } else if (value === 'low') {
+                statusText = 'Mode: Low Bandwidth (Audio + Screen)';
+                videoEl.style.opacity = 1;
+            } else {
+                statusText = 'Mode: Audio Only';
+                videoEl.style.opacity = 0.2;
+            }
+            statusEl.textContent = statusText;
+        });
+
+        // --- 5. INITIALIZATION ---
+        // On load, the 'login-page' is already set to active in the HTML.
+    });
+    </script>
+</body>
+</html>
